@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" role="img" aria-labelledby="title desc">
+<title id="title">Character parent tree for CHAT</title>
+<desc id="desc">Root leads to C, A:0. C has two children: newly inserted H, A:3, and A, A:1. A has child T, A:2. Visit H before A to read CHAT.</desc>
+<style>text{font-family:Consolas,monospace;text-anchor:middle;fill:#f3f6f4;font-size:18pt}.id{font-size:11pt;fill:#9aa9a7}.edge{fill:none;stroke:#607774;stroke-width:2}.node{fill:#17252d;stroke:#607774;stroke-width:1.5}</style>
+<g class="edge"><path d="M220 25V50M220 104L110 138M220 104L310 138M310 192V218"/></g>
+<circle cx="220" cy="20" r="5" fill="#9aa9a7"/><text x="260" y="25" class="id">root</text>
+<rect class="node" x="174" y="50" width="92" height="54" rx="8"/><text x="220" y="76">C</text><text class="id" x="220" y="96">A:0</text>
+<rect x="64" y="138" width="92" height="54" rx="8" fill="#17252d" stroke="#67d5c5" stroke-width="2"/><text x="110" y="164" style="fill:#67d5c5">H</text><text class="id" x="110" y="184">A:3</text>
+<rect class="node" x="264" y="138" width="92" height="54" rx="8"/><text x="310" y="164">A</text><text class="id" x="310" y="184">A:1</text>
+<rect class="node" x="264" y="218" width="92" height="54" rx="8"/><text x="310" y="244">T</text><text class="id" x="310" y="264">A:2</text>
+</svg>

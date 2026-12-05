@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRDTs</title>
+
+  <!-- Reveal.js core -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Custom styles -->
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Chart.js for data visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <section id="title" class="title-slide" data-state="is-section-divider" data-ambient-theme="intro">
+        <div class="title-topline">
+          <p class="title-index">01 / 09</p>
+        </div>
+        <div class="title-body">
+          <div class="title-copy">
+            <h1><span class="title-initial">C</span>onflict-free<br><span class="title-initial">R</span>eplicated<br><span class="title-initial">D</span>ata<br><span class="title-initial">T</span>ypes</h1>
+            <p class="title-thesis">Building a collaborative text buffer,<br>and software you actually own.</p>
+          </div>
+        </div>
+        <aside class="notes">
+          <p>Who has watched a cloud app spin because the Wi-Fi dropped?</p>
+          <p>Who has lost access to something because an app shut down or changed its terms?</p>
+          <p>Cloud apps give us collaboration. Files on our own disk give us ownership. Local-first software aims for both.</p>
+          <p>Central question: How can multiple computers independently modify the same data structure and eventually arrive at the same result without coordinating every update?</p>
+          <p>This framing comes from Ink &amp; Switch's 2019 essay <em>Local-first software</em>. The goal is not to eliminate communication, but to avoid needing coordination for every edit.</p>
+        </aside>
+        <div class="title-footer">
+          <p>Samuel Joli · UC Berkeley Extension · Data Structures &amp; Algorithms · 2026</p>
+        </div>
+      </section>
+
+      <section id="the-question" class="question-slide" data-ambient-theme="concurrent-edits">
+        <p class="eyebrow">The problem</p>
+        <h2>Two people, one word, no network</h2>
+        <div class="crdt-demo" data-crdt-demo>
+          <div class="crdt-demo-toolbar">
+            <p class="crdt-demo-status" data-network-status>NETWORK ON</p>
+            <p class="crdt-demo-activity" data-network-activity>Updates travel between peers with simulated delay.</p>
+            <button type="button" data-network-toggle>Pause network</button>
+          </div>
+          <div class="question-layout content">
+            <div class="crdt-peer replica-a">
+              <p class="replica-avatar" aria-label="Person using a laptop">🧑🏽‍💻</p>
+              <label class="replica-label" for="peer-a">Peer A · edit locally</label>
+              <textarea id="peer-a" data-peer-editor aria-label="Peer A document" spellcheck="false"></textarea>
+            </div>
+            <div class="merge-symbol" aria-hidden="true">↔</div>
+            <div class="crdt-peer replica-b">
+              <p class="replica-avatar" aria-label="Person using a laptop">🧑🏻‍💻</p>
+              <label class="replica-label" for="peer-b">Peer B · edit locally</label>
+              <textarea id="peer-b" data-peer-editor aria-label="Peer B document" spellcheck="false"></textarea>
+            </div>
+          </div>
+          <div class="guess-panel">
+            <label for="guess-input">Your guess</label>
+            <input id="guess-input" data-guess-input type="text" autocomplete="off" spellcheck="false" placeholder="What will both peers say?" />
+            <button type="button" data-check-guess>Check guess</button>
+            <p data-guess-result aria-live="polite"></p>
+          </div>
+        </div>
+        <p class="prompt">Pause the network. Make one edit on each peer. What happens when they reconnect?</p>
+        <aside class="notes">
+          <p>Type CAT into either peer while the network is on. The other peer should follow.</p>
+          <p>Pause the network. Ask a student to insert H after C in one peer and O after C in the other. The peers now show CHAT and COAT.</p>
+          <p>Ask: What should the document say when the peers reconnect? Take one or two guesses. Do not reveal the answer yet.</p>
+          <p>Reconnect the peers and let the CRDT merge the edits. The next slide explains why this works.</p>
+          <p>Key line: An index is a position, not an identity.</p>
+        </aside>
+      </section>
+
+      <section id="what-is-crdt" class="crdt-definition" data-ambient-theme="sets">
+        <p class="eyebrow">The idea</p>
+        <h2>What is a CRDT?</h2>
+        <p class="definition">A <strong>Conflict-free Replicated Data Type</strong> lets every replica edit immediately, then converge when updates arrive.</p>
+        <div class="set-merge content">
+          <div class="set-card set-a">
+            <p class="set-label">Replica A</p>
+            <p class="set-value">{1, 2, 3}</p>
+          </div>
+          <p class="set-operator" aria-label="union">∪</p>
+          <div class="set-card set-b">
+            <p class="set-label">Replica B</p>
+            <p class="set-value">{2, 3, 4}</p>
+          </div>
+          <p class="set-operator">=</p>
+          <div class="set-card set-result">
+            <p class="set-label">Merged state</p>
+            <p class="set-value">{1, 2, 3, 4}</p>
+          </div>
+        </div>
+        <div class="crdt-properties">
+          <p><strong>Commutative</strong><span>A ∪ B = B ∪ A</span></p>
+          <p><strong>Associative</strong><span>(A ∪ B) ∪ C = A ∪ (B ∪ C)</span></p>
+          <p><strong>Idempotent</strong><span>A ∪ A = A</span></p>
+        </div>
+        <aside class="notes">
+          <p>A CRDT is a data type designed so replicas can edit independently and still converge when they have received the same updates.</p>
+          <p>The simplest example is a grow-only set. Replica A has 1, 2, 3. Replica B has 2, 3, 4. Union gives both replicas the same result.</p>
+          <p>The merge works because order does not matter, grouping does not matter, and receiving the same update twice does not change the result.</p>
+          <p>Ask: Why can't plain union support removing an element? We will answer that with tombstones later.</p>
+        </aside>
+      </section>
+
+      <section id="positions-to-identities" class="identity-slide" data-ambient-theme="text-buffers">
+        <p class="eyebrow">The representation</p>
+        <h2>From positions to identities</h2>
+        <p class="identity-intro">Positions change. <strong>Character IDs don't.</strong></p>
+        <div class="identity-layout" style="display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 24px; align-items: center;">
+          <div class="identity-panel">
+            <h3>Replica A</h3>
+            <p class="identity-caption">Before: CAT</p>
+            <div class="character-row">
+              <p class="character-chip">C<small>A:0</small></p>
+              <p class="character-chip">A<small>A:1</small></p>
+              <p class="character-chip">T<small>A:2</small></p>
+            </div>
+            <p class="identity-caption fragment" data-fragment-index="0">Insert H after C → CHAT</p>
+            <div class="character-row fragment" data-fragment-index="0">
+              <p class="character-chip">C<small>A:0</small></p>
+              <p class="character-chip new-character">H<small>A:3</small></p>
+              <p class="character-chip">A<small>A:1</small></p>
+              <p class="character-chip">T<small>A:2</small></p>
+            </div>
+          </div>
+          <div class="identity-panel identity-tree-panel">
+            <h3>The parent tree</h3>
+            <svg class="character-tree" viewBox="0 0 360 280" role="img" aria-label="Parent links: C to A to T. On reveal, H and O both attach to C. Sibling ordering is not shown.">
+              <path class="tree-edge" d="M180 20V48 M180 100V140 M180 192V224"/>
+              <circle cx="180" cy="20" r="4" fill="#9aa9a7"/>
+              <rect class="tree-node" x="143" y="48" width="74" height="52" rx="7"/>
+              <text x="180" y="72">C</text><text class="tree-id" x="180" y="92">A:0</text>
+              <rect class="tree-node" x="143" y="140" width="74" height="52" rx="7"/>
+              <text x="180" y="164">A</text><text class="tree-id" x="180" y="184">A:1</text>
+              <rect class="tree-node" x="143" y="224" width="74" height="52" rx="7"/>
+              <text x="180" y="248">T</text><text class="tree-id" x="180" y="268">A:2</text>
+              <g class="fragment" data-fragment-index="2">
+                <path class="tree-edge" d="M180 100L50 140 M180 100L310 140"/>
+                <rect class="tree-node tree-a" x="13" y="140" width="74" height="52" rx="7"/>
+                <text class="tree-a" x="50" y="164">H</text><text class="tree-id" x="50" y="184">A:3</text>
+                <rect class="tree-node tree-b" x="273" y="140" width="74" height="52" rx="7"/>
+                <text class="tree-b" x="310" y="164">O</text><text class="tree-id" x="310" y="184">B:0</text>
+              </g>
+            </svg>
+            <p class="identity-caption fragment" data-fragment-index="2">Both edits name <strong>A:0</strong> as parent.<br>Parent links only—not sibling order.</p>
+          </div>
+          <div class="identity-panel">
+            <h3>Replica B</h3>
+            <p class="identity-caption">Before: CAT · same IDs</p>
+            <div class="character-row">
+              <p class="character-chip">C<small>A:0</small></p>
+              <p class="character-chip">A<small>A:1</small></p>
+              <p class="character-chip">T<small>A:2</small></p>
+            </div>
+            <p class="identity-caption fragment" data-fragment-index="1">Insert O after C → COAT</p>
+            <div class="character-row fragment" data-fragment-index="1">
+              <p class="character-chip">C<small>A:0</small></p>
+              <p class="character-chip new-character-b">O<small>B:0</small></p>
+              <p class="character-chip">A<small>A:1</small></p>
+              <p class="character-chip">T<small>A:2</small></p>
+            </div>
+          </div>
+        </div>
+        <p class="identity-caption">ID = site : clock · existing IDs stay unchanged</p>
+        <p class="identity-summary"><strong>Hash map:</strong> find by ID. <strong>Tree:</strong> record parent links. Next: order the siblings.</p>
+        <aside class="notes">
+          <p>Each character gets a permanent (site, clock) ID. The clock here starts at zero, as in Evan Wallace's implementation. It counts local operations, not wall-clock time. Inserting a block assigns consecutive clocks to its UTF-16 code units.</p>
+          <p>Start with CAT from site A: A:0, A:1, A:2. Ask what happens to A's and T's IDs when we insert H. Nothing: H gets the new ID A:3, and its parent is A:0, the ID of C.</p>
+          <p>Click once for A's H insertion. Click again for B's O insertion. B has received CAT with its original A IDs, but has not generated any local operations yet, so O gets B:0. Click a third time to show that both new characters name C (A:0) as parent.</p>
+          <p>The middle tree is a conceptual view of both edits, not a claim that the offline peers have already synced. H, O, and A are siblings. The layout shows parent links only; left-to-right placement is not traversal order. Once siblings have a deterministic order, pre-order traversal produces the text. Leave the merged word hidden until the next slide.</p>
+          <p>A hash map can provide average O(1) lookup by ID; it does not define text order. This is a conceptual representation, not a claim that the minimal demo stores a hash map: Evan's readable implementation uses compressed blocks in a sorted array and scans for lookups.</p>
+          <p>Connect this to familiar structures: a counter for unique IDs, a map for lookup, and a tree for order. No existing character needs to be renamed when its position changes.</p>
+        </aside>
+      </section>
+
+      <section id="resolving-concurrent-edits" class="resolution-slide" data-ambient-theme="convergence">
+        <p class="eyebrow">The rules</p>
+        <h2>Resolving concurrent edits</h2>
+        <div class="resolution-layout" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px;">
+          <div class="resolution-panel">
+            <h3>1. Order the siblings</h3>
+            <p class="resolution-caption">Children of C · highest ordering counter first</p>
+            <div class="sibling-order">
+              <p class="sibling sibling-a"><strong>H</strong><small>A:3 · counter 1</small></p>
+              <p class="sibling sibling-b"><strong>O</strong><small>B:0 · counter 1</small></p>
+              <p class="sibling"><strong>A</strong><small>A:1 · counter 0</small></p>
+            </div>
+            <p class="resolution-caption">Tie? Use site ID: A before B.<br>The original A keeps T as its child.</p>
+            <div class="fragment" data-fragment-index="0">
+              <p class="resolution-result">C<span class="replica-a-text">H</span><span class="replica-b-text">O</span>AT</p>
+              <p class="resolution-caption">Both replicas · either delivery order</p>
+            </div>
+          </div>
+          <div class="resolution-panel fragment" data-fragment-index="1">
+            <h3>2. Keep deleted identities</h3>
+            <p class="resolution-caption">Start with ABC. Delete B while another replica inserts X after B.</p>
+            <svg class="tombstone-tree" viewBox="0 0 400 170" role="img" aria-label="A is parent of deleted B. B remains parent of X and C. Read X before C; skip B's character, but visit its children.">
+              <path class="tree-edge" d="M100 40H200 M200 40L300 40 M200 40L300 120"/>
+              <rect class="tree-node" x="70" y="15" width="60" height="50" rx="7"/><text x="100" y="48">A</text>
+              <rect class="tree-node tombstone" x="170" y="15" width="60" height="50" rx="7"/><text class="tombstone" x="200" y="48">B</text>
+              <line x1="185" y1="30" x2="215" y2="50" stroke="#9aa9a7" stroke-width="2"/>
+              <rect class="tree-node" x="270" y="15" width="60" height="50" rx="7"/><text class="inserted-x" x="300" y="48">X</text>
+              <rect class="tree-node" x="270" y="95" width="60" height="50" rx="7"/><text x="300" y="128">C</text>
+            </svg>
+            <p class="resolution-caption"><strong>Tombstone:</strong> hidden character, retained identity.</p>
+            <div class="fragment" data-fragment-index="2">
+              <p class="resolution-result">A<span class="replica-b-text">X</span>C</p>
+              <p class="resolution-caption">Skip B's character—not its children.</p>
+            </div>
+          </div>
+        </div>
+        <p class="resolution-takeaway">Convergence guarantees <strong>agreement</strong>, not spelling or intent.</p>
+        <aside class="notes">
+          <p>Use scripts/resolving-concurrent-edits.md. First explain the sibling counters, then advance once to show CHOAT. Advance again to introduce the delete example. Ask what survives before advancing to AXC.</p>
+          <p>The ordering counter is separate from the clock in the character ID. H and O each insert before the original A, so both get ordering counter 1; the original A has counter 0. The implementation breaks ties using ascending site ID, so H from site A comes before O from site B.</p>
+          <p>Traverse C, H, O, A, T. This diagram describes a single concurrent insertion at each site, not an assertion that all concurrent insertions always have equal counters.</p>
+          <p>For ABC, X's parent is the stable ID of B. B is hidden but remains in the structure. X sorts ahead of C under the same insert-before rule; traversal emits A, X, C.</p>
+          <p>Deletions are remembered as IDs in a grow-only delete set, merged by union. Evan's implementation compresses these into ranges with version metadata. Do not erase the parent record: future edits may still refer to it.</p>
+        </aside>
+      </section>
+
+      <section id="live-demo" class="live-demo-slide" data-ambient-theme="distributed-systems">
+        <p class="eyebrow">Put it to the test</p>
+        <h2>Your edits. Four replicas.</h2>
+        <p class="live-demo-lead">Predict first. Then reconnect.</p>
+        <div class="live-demo-scenarios" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px;">
+          <div class="live-demo-scenario">
+            <p class="live-demo-number">01 / INSERT + INSERT</p>
+            <h3>Two words. Same position.</h3>
+            <p>Pause the network. Type a different word at the same position in two peers.</p>
+            <p class="live-demo-question">What will all four copies show?</p>
+          </div>
+          <div class="live-demo-scenario">
+            <p class="live-demo-number">02 / DELETE + INSERT</p>
+            <h3>Delete here. Type there.</h3>
+            <p>Pause again. Delete a word in one peer while another types inside it.</p>
+            <p class="live-demo-question">Which characters survive?</p>
+          </div>
+        </div>
+        <p class="live-demo-action"><a href="https://madebyevan.com/algos/crdt-text-buffer/" target="_blank" rel="noopener noreferrer">Open Evan Wallace's demo ↗</a></p>
+        <p class="live-demo-credit">Four simulated peers in one browser · opens in a new tab · requires internet</p>
+        <aside class="notes">
+          <p>Use scripts/live-demo.md. Allow about 75 seconds. Open Evan Wallace's page before the talk and scroll to the interactive visualization. Keep the presentation tab open here so returning does not disturb slide navigation.</p>
+          <p>First scenario: with peers synchronized, pause the simulated network. Ask for two short words and insert them at the same position in two different peers. Ask for predictions, then resume delivery and watch all four converge.</p>
+          <p>Optional second scenario: start from synchronized text. Pause, delete a word in one peer, and insert characters inside that word in another. Ask what survives, then reconnect. Newly inserted characters survive the concurrent deletion of the original character IDs.</p>
+          <p>This is four simulated peers in one browser, not four physical machines. If time is short, skip scenario two. If the external page is unavailable, use the two-peer example on the problem slide or a prepared recording; return to this slide afterward.</p>
+        </aside>
+      </section>
+
+      <section id="the-cost" class="closing-slide cost-slide" data-ambient-theme="maps">
+        <p class="eyebrow">The trade-off</p>
+        <h2>What does it cost?</h2>
+        <p class="closing-lead">Fast local edits. More history to keep.</p>
+        <table class="cost-table">
+          <thead><tr><th scope="col">Operation</th><th scope="col">Dynamic array</th><th scope="col">Optimized sequence CRDT*</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Insert / delete one character</th><td>O(n)</td><td>O(log N)</td></tr>
+            <tr><th scope="row">Find by stable ID</th><td>Not built in</td><td>O(1) average</td></tr>
+            <tr><th scope="row">Storage</th><td>O(n) visible text</td><td>O(N) retained history</td></tr>
+          </tbody>
+        </table>
+        <p class="cost-optimization"><strong>One practical saving:</strong> store consecutive characters as a block, with implied IDs.</p>
+        <p class="cost-caveat">*Balanced indexed tree + hash map; not the minimal demo's array implementation.<br>n = visible characters · N = retained characters, including tombstones. Sync and rendering are separate costs.</p>
+        <aside class="notes">
+          <p>Use scripts/the-cost.md. About 45 seconds. These are data-structure bounds for individual local edits, not a blanket performance claim about CRDT libraries.</p>
+          <p>Worst-case positional insertion/deletion in a dynamic array shifts O(n) characters. An optimized sequence CRDT can use a balanced order-statistics tree for O(log N) positional operations and a hash map for average O(1) ID lookup. Bulk edits, synchronization, and rendering have additional costs.</p>
+          <p>The minimal demo uses an array with scans and splices; it does not achieve these logarithmic bounds. Retained history includes tombstone identities; deleted character values need not be retained forever. Safe metadata garbage collection needs additional protocol knowledge.</p>
+          <p>Consecutive characters can be compressed into one block with implicit IDs, reducing constant factors. Growing history remains an engineering challenge and leads into the local-first discussion.</p>
+        </aside>
+      </section>
+
+      <section id="local-first" class="closing-slide local-first-slide" data-ambient-theme="distributed-systems">
+        <p class="eyebrow">Why this matters</p>
+        <h2>Your device isn't just a cache.</h2>
+        <p class="closing-lead">Work locally. Sync when you can. Keep control.</p>
+        <div class="local-devices" aria-label="Two people work on local copies and synchronize without requiring a central authority for each edit.">
+          <p><span aria-hidden="true">🧑🏽‍💻</span><small>Your local copy</small></p>
+          <p class="local-sync" aria-hidden="true">↔</p>
+          <p><span aria-hidden="true">🧑🏻‍💻</span><small>Their local copy</small></p>
+        </div>
+        <ul class="local-ideals">
+          <li>⚡ No spinners</li><li>💻 Across devices</li><li>📴 Network optional</li>
+          <li>🤝 Collaboration</li><li>⏳ Outlive the vendor</li><li>🔒 Privacy by default</li><li>🔑 Ownership &amp; control</li>
+        </ul>
+        <p class="local-caveat">CRDTs enable offline merging—not privacy, durability, or ownership by themselves.</p>
+        <p class="closing-source">Seven ideals, paraphrased from <a href="https://www.inkandswitch.com/essay/local-first/" target="_blank" rel="noopener noreferrer">Ink &amp; Switch · Local-first software (2019) ↗</a></p>
+        <aside class="notes">
+          <p>Use scripts/local-first.md. About 75 seconds. Return to the opening prompts about losing Wi-Fi and losing access when a service disappears.</p>
+          <p>Connect three ideals to the demo: local edits respond immediately, offline copies remain editable, and later synchronization can preserve concurrent work. Do not read all seven labels.</p>
+          <p>Servers can help with backup and message relay without deciding whether each local edit is allowed. CRDTs specify how to combine data, not how to transport it; networking and storage still need engineering.</p>
+          <p>Privacy needs security measures such as end-to-end encryption; longevity needs usable software, exportable data, and backups. CRDT convergence is not a guarantee of any of those outcomes.</p>
+          <p>Source: Kleppmann, Wiggins, van Hardenberg, and McGranaghan, Ink &amp; Switch, 2019. The essay's seven ideals are broader than CRDTs; its prototypes explored Automerge.</p>
+        </aside>
+      </section>
+
+      <section id="your-turn" class="closing-slide challenge-slide" data-ambient-theme="convergence">
+        <p class="eyebrow">Your turn</p>
+        <h2>If every server shut down tomorrow,<br>would your app still work?</h2>
+        <p class="closing-lead">Build a shared grocery list or class-notes app.<br><strong>Offline first. Then add sync.</strong></p>
+        <p class="starter-links"><a href="https://automerge.org/" target="_blank" rel="noopener noreferrer">Automerge ↗</a><a href="https://yjs.dev/" target="_blank" rel="noopener noreferrer">Yjs ↗</a></p>
+        <p class="challenge-research"><strong>Go deeper:</strong> growing history · evolving data formats · visible sync state</p>
+        <p class="closing-statement">Change how we represent data.<br>Change how computers coordinate.<br><strong>Change who owns the result.</strong></p>
+        <p class="closing-source">Discussion: what changes for a to-do list, a spreadsheet, or a filesystem?</p>
+        <aside class="notes">
+          <p>Use scripts/your-turn.md. About 45 seconds, then Q&amp;A. The server-shutdown question paraphrases the local-first essay; it is not a direct quote.</p>
+          <p>Suggest starting small with Automerge or Yjs. A library handles merge logic, but application behavior, persistence, access control, transport, and user experience still need to be designed.</p>
+          <p>Offer growing edit history, schema evolution without a single central upgrade, and clear sync/version UI as capstone directions. End on representation, communication, and ownership. Invite questions using the closing discussion prompt.</p>
+        </aside>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="ambient-background.js"></script>
+  <script src="crdt-doc.js"></script>
+  <script src="crdt-demo.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js-plugins@latest/chart/plugin.js"></script>
+  <script>
+    const ambient = new AmbientBackground({
+      seed: 2025,
+      count: 14,
+      speed: [42, 78],
+      opacity: [0.08, 0.19]
+    }).mount();
+
+    const mobileViewport = window.matchMedia('(max-width: 600px)');
+    const slideDimensions = () => ({
+      width: mobileViewport.matches ? 390 : 1280,
+      height: mobileViewport.matches ? 844 : 720,
+      margin: 0.04
+    });
+
+    Reveal.initialize({
+      ...slideDimensions(),
+      scrollActivationWidth: 0,
+      controls: true,
+      progress: true,
+      slideNumber: false,
+      hash: true,
+      transition: 'slide',
+      center: false,
+      plugins: [ RevealChart ],
+      chart: {
+        defaults: Object.assign({
+          color: 'rgba(0, 0, 0, 0.8)',
+          borderColor: 'rgba(0, 0, 0, 0.8)',
+          devicePixelRatio: 2
+        }, window.location.search.includes('export') ? { animation: false } : {})
+      }
+    }).then(() => {
+      const syncAmbient = () => {
+        const slide = Reveal.getCurrentSlide();
+        ambient.setEnabled(slide?.dataset.ambientEnabled !== 'false');
+        ambient.setTheme(slide?.dataset.ambientTheme || 'intro');
+      };
+
+      syncAmbient();
+      Reveal.on('slidechanged', syncAmbient);
+      mobileViewport.addEventListener('change', () => Reveal.configure(slideDimensions()));
+    });
+  </script>
+</body>
+</html>

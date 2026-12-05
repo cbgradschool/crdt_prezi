@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-labelledby="title desc">
+  <title id="title">Two replicas converge on one shared state</title>
+  <desc id="desc">A shared sequence branches into two independently edited replicas and converges into one result.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171535"/>
+      <stop offset="0.56" stop-color="#243c63"/>
+      <stop offset="1" stop-color="#48213f"/>
+    </linearGradient>
+    <linearGradient id="shared" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#45c9e8"/>
+      <stop offset="1" stop-color="#f06aa8"/>
+    </linearGradient>
+    <filter id="glow-cyan" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow-pink" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="900" height="600" rx="28" fill="url(#bg)"/>
+  <rect x="1" y="1" width="898" height="598" rx="27" fill="none" stroke="#ffffff" stroke-opacity=".12"/>
+
+  <g stroke="#f7b84b" stroke-width="7" stroke-linecap="round">
+    <line x1="100" y1="300" x2="180" y2="300"/>
+    <line x1="180" y1="300" x2="260" y2="300"/>
+    <line x1="260" y1="300" x2="330" y2="300"/>
+  </g>
+  <g fill="#ffbd4a" stroke="#ffbd4a" stroke-opacity=".22" stroke-width="19">
+    <circle cx="100" cy="300" r="13"/>
+    <circle cx="180" cy="300" r="13"/>
+    <circle cx="260" cy="300" r="13"/>
+  </g>
+
+  <path d="M260 300 C300 300 310 220 360 220 H650 C700 220 710 300 760 300" fill="none" stroke="#52d4ee" stroke-width="7" stroke-linecap="round"/>
+  <path d="M260 300 C300 300 310 380 360 380 H650 C700 380 710 300 760 300" fill="none" stroke="#f46ca7" stroke-width="7" stroke-linecap="round"/>
+
+  <g fill="#51d1ea" stroke="#51d1ea" stroke-opacity=".18" stroke-width="22" filter="url(#glow-cyan)">
+    <circle cx="390" cy="220" r="13"/>
+    <circle cx="500" cy="220" r="13"/>
+    <circle cx="610" cy="220" r="13"/>
+  </g>
+  <g fill="#f36da8" stroke="#f36da8" stroke-opacity=".18" stroke-width="22" filter="url(#glow-pink)">
+    <circle cx="390" cy="380" r="13"/>
+    <circle cx="500" cy="380" r="13"/>
+    <circle cx="610" cy="380" r="13"/>
+  </g>
+
+  <circle cx="760" cy="300" r="27" fill="#ffffff" fill-opacity=".15"/>
+  <circle cx="760" cy="300" r="13" fill="url(#shared)"/>
+  <path d="M773 300 H825" stroke="#ffffff" stroke-opacity=".5" stroke-width="3" stroke-dasharray="7 8"/>
+</svg>

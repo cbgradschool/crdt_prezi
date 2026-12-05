@@ -1,0 +1,15 @@
+{
+  "name": "crdt-prezi",
+  "private": true,
+  "description": "CRDT presentation built with reveal.js",
+  "scripts": {
+    "serve": "live-server",
+    "check-overflow": "node .agents/skills/revealjs/scripts/check-overflow.js index.html",
+    "screenshots": "decktape reveal \"index.html?export\" output.pdf --screenshots --screenshots-directory screenshots"
+  },
+  "devDependencies": {
+    "decktape": "^3.17.0",
+    "live-server": "^1.2.2",
+    "puppeteer": "^26.0.0"
+  }
+}
