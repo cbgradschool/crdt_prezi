@@ -24,7 +24,7 @@
 
       <section id="title" class="title-slide" data-state="is-section-divider" data-ambient-theme="intro">
         <div class="title-topline">
-          <p class="title-index">01 / 09</p>
+          <p class="title-index">01 / 08</p>
         </div>
         <div class="title-body">
           <div class="title-copy">
@@ -230,34 +230,6 @@
           <p>Traverse C, H, O, A, T. This diagram describes a single concurrent insertion at each site, not an assertion that all concurrent insertions always have equal counters.</p>
           <p>For ABC, X's parent is the stable ID of B. B is hidden but remains in the structure. X sorts ahead of C under the same insert-before rule; traversal emits A, X, C.</p>
           <p>Deletions are remembered as IDs in a grow-only delete set, merged by union. Evan's implementation compresses these into ranges with version metadata. Do not erase the parent record: future edits may still refer to it.</p>
-        </aside>
-      </section>
-
-      <section id="live-demo" class="live-demo-slide" data-ambient-theme="distributed-systems">
-        <p class="eyebrow">Put it to the test</p>
-        <h2>Your edits. Four replicas.</h2>
-        <p class="live-demo-lead">Predict first. Then reconnect.</p>
-        <div class="live-demo-scenarios" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px;">
-          <div class="live-demo-scenario">
-            <p class="live-demo-number">01 / INSERT + INSERT</p>
-            <h3>Two words. Same position.</h3>
-            <p>Pause the network. Type a different word at the same position in two peers.</p>
-            <p class="live-demo-question">What will all four copies show?</p>
-          </div>
-          <div class="live-demo-scenario">
-            <p class="live-demo-number">02 / DELETE + INSERT</p>
-            <h3>Delete here. Type there.</h3>
-            <p>Pause again. Delete a word in one peer while another types inside it.</p>
-            <p class="live-demo-question">Which characters survive?</p>
-          </div>
-        </div>
-        <p class="live-demo-action"><a href="https://madebyevan.com/algos/crdt-text-buffer/" target="_blank" rel="noopener noreferrer">Open Evan Wallace's demo ↗</a></p>
-        <p class="live-demo-credit">Four simulated peers in one browser · opens in a new tab · requires internet</p>
-        <aside class="notes">
-          <p>Use scripts/live-demo.md. Allow about 75 seconds. Open Evan Wallace's page before the talk and scroll to the interactive visualization. Keep the presentation tab open here so returning does not disturb slide navigation.</p>
-          <p>First scenario: with peers synchronized, pause the simulated network. Ask for two short words and insert them at the same position in two different peers. Ask for predictions, then resume delivery and watch all four converge.</p>
-          <p>Optional second scenario: start from synchronized text. Pause, delete a word in one peer, and insert characters inside that word in another. Ask what survives, then reconnect. Newly inserted characters survive the concurrent deletion of the original character IDs.</p>
-          <p>This is four simulated peers in one browser, not four physical machines. If time is short, skip scenario two. If the external page is unavailable, use the two-peer example on the problem slide or a prepared recording; return to this slide afterward.</p>
         </aside>
       </section>
 
