@@ -225,7 +225,7 @@
         </div>
         <p class="resolution-takeaway">Convergence guarantees <strong>agreement</strong>, not spelling or intent.</p>
         <aside class="notes">
-          <p>Use scripts/resolving-concurrent-edits.md. First explain the sibling counters, then advance once to show CHOAT. Advance again to introduce the delete example. Ask what survives before advancing to AXC.</p>
+          <p>Use scripts/05-resolving-concurrent-edits.md. First explain the sibling counters, then advance once to show CHOAT. Advance again to introduce the delete example. Ask what survives before advancing to AXC.</p>
           <p>The ordering counter is separate from the clock in the character ID. H and O each insert before the original A, so both get ordering counter 1; the original A has counter 0. The implementation breaks ties using ascending site ID, so H from site A comes before O from site B.</p>
           <p>Traverse C, H, O, A, T. This diagram describes a single concurrent insertion at each site, not an assertion that all concurrent insertions always have equal counters.</p>
           <p>For ABC, X's parent is the stable ID of B. B is hidden but remains in the structure. X sorts ahead of C under the same insert-before rule; traversal emits A, X, C.</p>
@@ -248,7 +248,7 @@
         <p class="cost-optimization"><strong>One practical saving:</strong> store consecutive characters as a block, with implied IDs.</p>
         <p class="cost-caveat">*Balanced indexed tree + hash map; not the minimal demo's array implementation.<br>n = visible characters · N = retained characters, including tombstones. Sync and rendering are separate costs.</p>
         <aside class="notes">
-          <p>Use scripts/the-cost.md. About 45 seconds. These are data-structure bounds for individual local edits, not a blanket performance claim about CRDT libraries.</p>
+          <p>Use scripts/06-the-cost.md. About 45 seconds. These are data-structure bounds for individual local edits, not a blanket performance claim about CRDT libraries.</p>
           <p>Worst-case positional insertion/deletion in a dynamic array shifts O(n) characters. An optimized sequence CRDT can use a balanced order-statistics tree for O(log N) positional operations and a hash map for average O(1) ID lookup. Bulk edits, synchronization, and rendering have additional costs.</p>
           <p>The minimal demo uses an array with scans and splices; it does not achieve these logarithmic bounds. Retained history includes tombstone identities; deleted character values need not be retained forever. Safe metadata garbage collection needs additional protocol knowledge.</p>
           <p>Consecutive characters can be compressed into one block with implicit IDs, reducing constant factors. Growing history remains an engineering challenge and leads into the local-first discussion.</p>
@@ -271,7 +271,7 @@
         <p class="local-caveat">CRDTs enable offline merging—not privacy, durability, or ownership by themselves.</p>
         <p class="closing-source">Seven ideals, paraphrased from <a href="https://www.inkandswitch.com/essay/local-first/" target="_blank" rel="noopener noreferrer">Ink &amp; Switch · Local-first software (2019) ↗</a></p>
         <aside class="notes">
-          <p>Use scripts/local-first.md. About 75 seconds. Return to the opening prompts about losing Wi-Fi and losing access when a service disappears.</p>
+          <p>Use scripts/07-local-first.md. About 75 seconds. Return to the opening prompts about losing Wi-Fi and losing access when a service disappears.</p>
           <p>Connect three ideals to the demo: local edits respond immediately, offline copies remain editable, and later synchronization can preserve concurrent work. Do not read all seven labels.</p>
           <p>Servers can help with backup and message relay without deciding whether each local edit is allowed. CRDTs specify how to combine data, not how to transport it; networking and storage still need engineering.</p>
           <p>Privacy needs security measures such as end-to-end encryption; longevity needs usable software, exportable data, and backups. CRDT convergence is not a guarantee of any of those outcomes.</p>
@@ -288,7 +288,7 @@
         <p class="closing-statement">Change how we represent data.<br>Change how computers coordinate.<br><strong>Change who owns the result.</strong></p>
         <p class="closing-source">Discussion: what changes for a to-do list, a spreadsheet, or a filesystem?</p>
         <aside class="notes">
-          <p>Use scripts/your-turn.md. About 45 seconds, then Q&amp;A. The server-shutdown question paraphrases the local-first essay; it is not a direct quote.</p>
+          <p>Use scripts/08-your-turn.md. About 45 seconds, then Q&amp;A. The server-shutdown question paraphrases the local-first essay; it is not a direct quote.</p>
           <p>Suggest starting small with Automerge or Yjs. A library handles merge logic, but application behavior, persistence, access control, transport, and user experience still need to be designed.</p>
           <p>Offer growing edit history, schema evolution without a single central upgrade, and clear sync/version UI as capstone directions. End on representation, communication, and ownership. Invite questions using the closing discussion prompt.</p>
         </aside>
